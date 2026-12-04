@@ -26,8 +26,8 @@
           "poll_interval_normal": "Normal Poll Interval (seconds)",
           "poll_interval_slow": "Slow Poll Interval (seconds)",
           "poll_profile": "Poll profile (how much of the register map is polled)",
-          "extreme_include_battery": "Extreme: also poll battery/load group (SOC, load, battery power)",
-          "extreme_include_smart_port": "Extreme: also poll Smart Port AC power (phase A/B/C, Smart Port models only)",
+          "extreme_include_battery": "Extreme / Hybrid: fast battery/load group (SOC, load, battery power)",
+          "extreme_include_smart_port": "Extreme / Hybrid: fast Smart Port AC power",
           "suppress_night_offline_issue": "Suppress 'datalogger unreachable' repair issue while the sun is below the horizon",
           "clock_sync": "Automatically correct inverter clock drift (writes the inverter clock; turn off for read-only monitoring)",
           "identification": "Identification Name",
@@ -40,7 +40,11 @@
           "has_hv_battery": "Has HV Battery Storage (100v+)",
           "has_generator": "Has Generator",
           "has_dual_meter": "Second smart meter installed (Grid + PV inverter dual-meter setup)",
-          "has_epm": "EPM / export power manager installed (36xxx meter registers)"
+          "has_epm": "EPM / export power manager installed (36xxx meter registers)",
+          "hybrid_slow_groups": "Hybrid: additional slow telemetry groups"
+        },
+        "data_description": {
+          "hybrid_slow_groups": "Used only in Hybrid mode. Choose additional read-only register blocks for the Slow Poll Interval. Fast battery/Smart Port selections take priority. An empty selection keeps only the fast lane."
         }
       },
       "reconfigure": {
@@ -60,8 +64,8 @@
           "poll_interval_normal": "Normal Poll Interval (seconds)",
           "poll_interval_slow": "Slow Poll Interval (seconds)",
           "poll_profile": "Poll profile (how much of the register map is polled)",
-          "extreme_include_battery": "Extreme: also poll battery/load group (SOC, load, battery power)",
-          "extreme_include_smart_port": "Extreme: also poll Smart Port AC power (phase A/B/C, Smart Port models only)",
+          "extreme_include_battery": "Extreme / Hybrid: fast battery/load group (SOC, load, battery power)",
+          "extreme_include_smart_port": "Extreme / Hybrid: fast Smart Port AC power",
           "suppress_night_offline_issue": "Suppress 'datalogger unreachable' repair issue while the sun is below the horizon",
           "clock_sync": "Automatically correct inverter clock drift (writes the inverter clock; turn off for read-only monitoring)",
           "identification": "Identification Name",
@@ -74,7 +78,11 @@
           "has_hv_battery": "Has HV Battery Storage (100v+)",
           "has_generator": "Has Generator",
           "has_dual_meter": "Second smart meter installed (Grid + PV inverter dual-meter setup)",
-          "has_epm": "EPM / export power manager installed (36xxx meter registers)"
+          "has_epm": "EPM / export power manager installed (36xxx meter registers)",
+          "hybrid_slow_groups": "Hybrid: additional slow telemetry groups"
+        },
+        "data_description": {
+          "hybrid_slow_groups": "Used only in Hybrid mode. Choose additional read-only register blocks for the Slow Poll Interval. Fast battery/Smart Port selections take priority. An empty selection keeps only the fast lane."
         }
       }
     },
@@ -102,8 +110,8 @@
           "poll_interval_normal": "Normal Poll Interval (seconds)",
           "poll_interval_slow": "Slow Poll Interval (seconds)",
           "poll_profile": "Poll profile (how much of the register map is polled)",
-          "extreme_include_battery": "Extreme: also poll battery/load group (SOC, load, battery power)",
-          "extreme_include_smart_port": "Extreme: also poll Smart Port AC power (phase A/B/C, Smart Port models only)",
+          "extreme_include_battery": "Extreme / Hybrid: fast battery/load group (SOC, load, battery power)",
+          "extreme_include_smart_port": "Extreme / Hybrid: fast Smart Port AC power",
           "suppress_night_offline_issue": "Suppress 'datalogger unreachable' repair issue while the sun is below the horizon",
           "clock_sync": "Automatically correct inverter clock drift (writes the inverter clock; turn off for read-only monitoring)",
           "model": "Inverter Model",
@@ -118,7 +126,11 @@
           "connection": "Connection Type",
           "inverter_serial": "Inverter Serial",
           "has_dual_meter": "Second smart meter installed (Grid + PV inverter dual-meter setup)",
-          "has_epm": "EPM / export power manager installed (36xxx meter registers)"
+          "has_epm": "EPM / export power manager installed (36xxx meter registers)",
+          "hybrid_slow_groups": "Hybrid: additional slow telemetry groups"
+        },
+        "data_description": {
+          "hybrid_slow_groups": "Used only in Hybrid mode. Choose additional read-only register blocks for the Slow Poll Interval. Fast battery/Smart Port selections take priority. An empty selection keeps only the fast lane."
         }
       }
     },

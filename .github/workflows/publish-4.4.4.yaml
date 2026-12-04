@@ -1,0 +1,54 @@
+name: Publish Solis 4.4.4 Hybrid polling
+on:
+  push:
+    branches: [master]
+    paths: [.github/workflows/publish-4.4.4.yaml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: uv sync --all-extras --dev
+      - name: Verify complete integration
+        run: |
+          uv run ruff check
+          uv run pytest
+          uv run python -m compileall -q custom_components/solis_modbus
+          uv run python -c "import json; assert json.load(open('custom_components/solis_modbus/manifest.json'))['version'] == '4.4.4'"
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Package integration
+        run: |
+          cd custom_components/solis_modbus
+          zip -r ../../solis_modbus.zip . -x '__pycache__/*' '*/__pycache__/*' '*.pyc'
+          cd ../..
+          sha256sum solis_modbus.zip > solis_modbus.zip.sha256
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view v4.4.4 >/dev/null 2>&1; then
+            echo "Release v4.4.4 already exists; leaving it unchanged."
+          else
+            gh release create v4.4.4 solis_modbus.zip solis_modbus.zip.sha256 --target "$GITHUB_SHA" --title "v4.4.4 — Configurable Hybrid polling" --notes-file docs/release-4.4.4.md --latest
+          fi

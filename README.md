@@ -395,3 +395,17 @@ If the reconfiguration flow does not ask for your **Serial Number**, please dele
 The **Extreme** profile now includes the existing PV energy group (33029 onward) at **Slow Poll Interval**, including **PV Total Energy Generation** (33029/33030). It keeps the current fast meter/CT + PV reads and optional battery/Smart Port reads. No additional register read is added to each fast cycle. This provides mixed fast/slow polling without a new profile or changing existing profile selections.
 
 Update through HACS and restart Home Assistant. Keep the Extreme profile selected and set the desired Slow Poll Interval (default 30 seconds). If PV Total Energy Generation was previously disabled in HA, enable it on the inverter device. Source/entity IDs, U32 decoding, units and total-increasing semantics are unchanged. Full and Essential profiles retain their existing behaviour. No live inverter configuration is changed automatically.
+
+
+### Fork v4.4.4: configurable Hybrid polling profile
+
+Select **Hybrid (fast live + selected slow groups)** in the integration's Configure / Options page. This is a telemetry polling profile, separate from the inverter model/type.
+
+- Fast lane: the same meter/CT and PV blocks as Extreme, plus the existing optional fast battery/load and Smart Port blocks. Identity is read once. The 2-second minimum fast interval is supported.
+- Slow lane: use **Hybrid: additional slow telemetry groups**, a multi-select dropdown with readable names and register ranges. PV energy counters (33029 onward) are selected by default. Battery energy totals (33161 onward), household-load energy (33580 onward), detailed meter data and other supported input blocks can also be selected. Choose an empty list for fast-only polling.
+- Every selected additional block runs at **Slow Poll Interval**, even if Full mode normally reads it faster. A fast battery/Smart Port opt-in takes priority if that block is also selected below, so it is read once per fast cycle rather than duplicated.
+- The background pass releases the shared poll lock between register blocks so queued fast reads can run. Overlapping background passes are skipped; cancellation clears the pass guard. Slow reads can still delay a fast read by one block/communication timeout; this is not a hard real-time guarantee.
+- The dropdown exposes supported input-register blocks only. It does not accept arbitrary addresses, holding-register settings, identity blocks or the clock block. Inverter feature checks still apply; selecting a group does not make an unsupported register valid.
+- Full, Essential and existing Extreme selections remain unchanged, including v4.4.3's slow PV-energy read in Extreme. Hybrid is an explicit opt-in and does not change dispatch/actuator controls. It is mapped for hybrid inverter telemetry; other inverter types fall back to Essential as Extreme already does.
+
+After updating through HACS, restart Home Assistant, open the integration's Configure page, choose Hybrid, choose slow groups and save. Options reload the entry. Previously unselected entities may appear after reload; historical data and IDs of retained sensors are preserved. No production settings are updated automatically.

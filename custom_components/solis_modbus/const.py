@@ -57,6 +57,9 @@ TOU_VERSION_V2 = 0xAA55
 POLL_PROFILE_FULL = "full"
 POLL_PROFILE_ESSENTIAL = "essential"
 POLL_PROFILE_EXTREME = "extreme"
+POLL_PROFILE_HYBRID = "hybrid"
+CONF_HYBRID_SLOW_GROUPS = "hybrid_slow_groups"
+DEFAULT_HYBRID_SLOW_GROUPS = ("33029",)
 
 CONF_POLL_PROFILE = "poll_profile"
 CONF_EXTREME_INCLUDE_BATTERY = "extreme_include_battery"
@@ -77,6 +80,7 @@ CONF_CLOCK_SYNC = "clock_sync"
 
 POLL_PROFILES = {
     POLL_PROFILE_FULL: "Full (all sensors)",
+    POLL_PROFILE_HYBRID: "Hybrid (fast live + selected slow groups)",
     POLL_PROFILE_ESSENTIAL: "Essential only (reduce datalogger load)",
     POLL_PROFILE_EXTREME: "Extreme (fast meter/CT + PV, slow PV energy)",
 }

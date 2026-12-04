@@ -15,10 +15,12 @@ from custom_components.solis_modbus.const import (
     CONF_POLL_PROFILE,
     CONN_TYPE_TCP,
     CONTROLLER,
+    DEFAULT_HYBRID_SLOW_GROUPS,
     DRIFT_COUNTER,
     POLL_PROFILE_ESSENTIAL,
     POLL_PROFILE_EXTREME,
     POLL_PROFILE_FULL,
+    POLL_PROFILE_HYBRID,
     POLL_PROFILES,
     REGISTER,
     SLAVE,
@@ -27,6 +29,8 @@ from custom_components.solis_modbus.const import (
     VALUE,
     VALUES,
 )
+
+from .hybrid_polling import hybrid_group_definition
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -282,8 +286,15 @@ def is_clock_sync_sensor(entity: dict) -> bool:
     return "90007" in entity.get("register", [])
 
 
-def group_in_poll_profile(group: dict, profile: str, include_battery: bool = False, include_smart_port: bool = False) -> bool:
+def group_in_poll_profile(
+    group: dict, profile: str, include_battery: bool = False, include_smart_port: bool = False, slow_groups: list[str] | None = None
+) -> bool:
     """True when a sensor group should be polled under the given profile."""
+    if profile == POLL_PROFILE_HYBRID:
+        return (
+            hybrid_group_definition(group, list(DEFAULT_HYBRID_SLOW_GROUPS) if slow_groups is None else slow_groups, include_battery, include_smart_port)
+            is not None
+        )
     if profile == POLL_PROFILE_ESSENTIAL:
         return bool(group.get("essential", False))
     if profile == POLL_PROFILE_EXTREME:

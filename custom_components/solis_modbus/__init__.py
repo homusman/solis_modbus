@@ -34,6 +34,7 @@ from .const import (
     POLL_PROFILE_ESSENTIAL,
     POLL_PROFILE_EXTREME,
     POLL_PROFILE_FULL,
+    POLL_PROFILE_HYBRID,
 )
 from .data.solis_config import SOLIS_INVERTERS, InverterConfig, InverterType, inverter_options_from_config
 from .data_retrieval import DataRetrieval
@@ -55,6 +56,7 @@ from .helpers import (
     split_s32,
     unique_id_generator,
 )
+from .hybrid_polling import get_hybrid_slow_groups, hybrid_group_definition
 from .modbus_controller import ModbusController
 from .sensors.solis_base_sensor import SolisBaseSensor, SolisSensorGroup
 
@@ -709,16 +711,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
         poll_profile = get_poll_profile(entry)
         include_battery = extreme_includes_battery(entry)
         include_smart_port = extreme_includes_smart_port(entry)
+        slow_groups = get_hybrid_slow_groups(entry)
 
         # A profile that matches nothing would set the entry up with no sensors at
         # all, which reads as a broken integration. Extreme currently only maps the
         # hybrid groups, so fall back rather than silently produce an empty entry.
-        if poll_profile == POLL_PROFILE_EXTREME and not any(group.get("extreme") for group in sensors):
+        if poll_profile in (POLL_PROFILE_EXTREME, POLL_PROFILE_HYBRID) and not any(group.get("extreme") for group in sensors):
             _LOGGER.warning(
-                "Extreme poll profile is not mapped for this inverter type yet; falling back to essential-only polling",
+                "%s poll profile is not mapped for this inverter type yet; falling back to essential-only polling",
+                poll_profile,
             )
             poll_profile = POLL_PROFILE_ESSENTIAL
 
+        controller._hybrid_polling = poll_profile == POLL_PROFILE_HYBRID
         skipped_by_profile = 0
         selected_groups = []
         for group in sensors:
@@ -728,10 +733,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 _LOGGER.warning(f"Skipping sensor group '{group_name}' due to missing required features: {feature_requirement}")
                 continue
 
-            if not group_in_poll_profile(group, poll_profile, include_battery, include_smart_port):
+            if not group_in_poll_profile(group, poll_profile, include_battery, include_smart_port, slow_groups):
                 skipped_by_profile += 1
                 continue
 
+            if poll_profile == POLL_PROFILE_HYBRID:
+                group = hybrid_group_definition(group, slow_groups, include_battery, include_smart_port)
             selected_groups.append(group)
             controller._sensor_groups.append(SolisSensorGroup(hass=hass, definition=group, controller=controller, identification=identification))
 

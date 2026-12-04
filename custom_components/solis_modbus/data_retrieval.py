@@ -543,7 +543,23 @@ class DataRetrieval:
         Returns:
             None
         """
-        await self.get_modbus_updates([g for g in self.controller.sensor_groups if g.poll_speed == PollSpeed.SLOW], PollSpeed.SLOW)
+        groups = [g for g in self.controller.sensor_groups if g.poll_speed == PollSpeed.SLOW]
+        if getattr(self.controller, "_hybrid_polling", False) is not True:
+            await self.get_modbus_updates(groups, PollSpeed.SLOW)
+            return
+        if getattr(self, "_hybrid_slow_running", False):
+            return
+        self._hybrid_slow_running = True
+        try:
+            # Release the shared poll lock between blocks so queued fast reads can run.
+            # Keep only one background pass active if reads exceed the slow interval.
+            for group in groups:
+                if not self._can_poll():
+                    break
+                await self.get_modbus_updates([group], PollSpeed.SLOW)
+                await asyncio.sleep(0)
+        finally:
+            self._hybrid_slow_running = False
 
     async def modbus_update_normal(self, now=None):
         """Updates sensor groups with normal poll speed.

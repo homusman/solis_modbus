@@ -5,6 +5,7 @@ import re
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import OptionsFlow
+from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
 from pymodbus.client import AsyncModbusSerialClient, AsyncModbusTcpClient
 
 from .const import (
@@ -14,6 +15,7 @@ from .const import (
     CONF_CONNECTION_TYPE,
     CONF_EXTREME_INCLUDE_BATTERY,
     CONF_EXTREME_INCLUDE_SMART_PORT,
+    CONF_HYBRID_SLOW_GROUPS,
     CONF_INVERTER_SERIAL,
     CONF_PARITY,
     CONF_POLL_PROFILE,
@@ -24,6 +26,7 @@ from .const import (
     CONN_TYPE_TCP,
     DEFAULT_BAUDRATE,
     DEFAULT_BYTESIZE,
+    DEFAULT_HYBRID_SLOW_GROUPS,
     DEFAULT_PARITY,
     DEFAULT_STOPBITS,
     DOMAIN,
@@ -31,9 +34,12 @@ from .const import (
     POLL_INTERVAL_FAST_MIN_EXTREME,
     POLL_PROFILE_EXTREME,
     POLL_PROFILE_FULL,
+    POLL_PROFILE_HYBRID,
     POLL_PROFILES,
 )
 from .data.solis_config import CONNECTION_METHOD, SOLIS_INVERTERS, InverterConfig, inverter_options_from_config
+from .hybrid_polling import hybrid_slow_group_options
+from .sensor_data.hybrid_sensors import hybrid_sensors
 from .serial_proxy import SerialProxyClient, is_serial_proxy
 
 _LOGGER = logging.getLogger(__name__)
@@ -69,6 +75,15 @@ def _is_supported_serial_port(port: str) -> bool:
     return not separator or scheme.lower() in PYSERIAL_URL_SCHEMES or is_serial_proxy(port)
 
 
+HYBRID_SLOW_GROUP_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=[{"value": key, "label": label} for key, label in hybrid_slow_group_options(hybrid_sensors).items()],
+        multiple=True,
+        custom_value=False,
+        mode=SelectSelectorMode.DROPDOWN,
+    )
+)
+
 # Base schema with common fields (for both TCP and Serial)
 BASE_CONFIG_SCHEMA = {
     vol.Required(CONF_CONNECTION_TYPE, default=CONN_TYPE_TCP): vol.In(CONNECTION_TYPES),
@@ -81,6 +96,7 @@ BASE_CONFIG_SCHEMA = {
     vol.Optional("poll_interval_normal", default=15): vol.All(int, vol.Range(min=15)),
     vol.Optional("poll_interval_slow", default=30): vol.All(int, vol.Range(min=30)),
     vol.Required(CONF_POLL_PROFILE, default=POLL_PROFILE_FULL): vol.In(POLL_PROFILES),
+    vol.Optional(CONF_HYBRID_SLOW_GROUPS, default=lambda: list(DEFAULT_HYBRID_SLOW_GROUPS)): HYBRID_SLOW_GROUP_SELECTOR,
     vol.Required(CONF_EXTREME_INCLUDE_BATTERY, default=False): bool,
     vol.Required(CONF_EXTREME_INCLUDE_SMART_PORT, default=False): bool,
     vol.Required(CONF_SUPPRESS_NIGHT_OFFLINE_ISSUE, default=False): bool,
@@ -122,6 +138,7 @@ OPTIONS_SCHEMA = vol.Schema(
         vol.Required("poll_interval_normal"): vol.All(int, vol.Range(min=15)),
         vol.Required("poll_interval_slow"): vol.All(int, vol.Range(min=30)),
         vol.Required(CONF_POLL_PROFILE, default=POLL_PROFILE_FULL): vol.In(POLL_PROFILES),
+        vol.Optional(CONF_HYBRID_SLOW_GROUPS, default=lambda: list(DEFAULT_HYBRID_SLOW_GROUPS)): HYBRID_SLOW_GROUP_SELECTOR,
         vol.Required(CONF_EXTREME_INCLUDE_BATTERY, default=False): bool,
         vol.Required(CONF_EXTREME_INCLUDE_SMART_PORT, default=False): bool,
         vol.Required(CONF_SUPPRESS_NIGHT_OFFLINE_ISSUE, default=False): bool,
@@ -150,7 +167,7 @@ def _validate_poll_interval(config: dict) -> str | None:
     value. Returns an error key, or None when the interval is acceptable.
     """
     profile = config.get(CONF_POLL_PROFILE, POLL_PROFILE_FULL)
-    floor = POLL_INTERVAL_FAST_MIN_EXTREME if profile == POLL_PROFILE_EXTREME else POLL_INTERVAL_FAST_MIN
+    floor = POLL_INTERVAL_FAST_MIN_EXTREME if profile in (POLL_PROFILE_EXTREME, POLL_PROFILE_HYBRID) else POLL_INTERVAL_FAST_MIN
     interval = config.get("poll_interval_fast")
     if interval is not None and int(interval) < floor:
         return "poll_interval_below_floor"

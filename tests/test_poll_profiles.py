@@ -25,12 +25,14 @@ from custom_components.solis_modbus.config_flow import (
 from custom_components.solis_modbus.const import (
     CONF_EXTREME_INCLUDE_BATTERY,
     CONF_EXTREME_INCLUDE_SMART_PORT,
+    CONF_HYBRID_SLOW_GROUPS,
     CONF_POLL_PROFILE,
     POLL_INTERVAL_FAST_MIN,
     POLL_INTERVAL_FAST_MIN_EXTREME,
     POLL_PROFILE_ESSENTIAL,
     POLL_PROFILE_EXTREME,
     POLL_PROFILE_FULL,
+    POLL_PROFILE_HYBRID,
     POLL_PROFILES,
 )
 from custom_components.solis_modbus.helpers import (
@@ -327,7 +329,7 @@ class TestSchemaOptions:
             assert CONF_POLL_PROFILE in keys
             assert CONF_EXTREME_INCLUDE_BATTERY in keys
             assert CONF_EXTREME_INCLUDE_SMART_PORT in keys
-        assert set(POLL_PROFILES) == {POLL_PROFILE_FULL, POLL_PROFILE_ESSENTIAL, POLL_PROFILE_EXTREME}
+        assert set(POLL_PROFILES) == {POLL_PROFILE_FULL, POLL_PROFILE_ESSENTIAL, POLL_PROFILE_EXTREME, POLL_PROFILE_HYBRID}
 
     def test_profile_values_are_rejected_when_unknown(self):
         schema = vol.Schema(dict(BASE_CONFIG_SCHEMA), extra=vol.ALLOW_EXTRA)
@@ -356,3 +358,32 @@ def test_migration_strips_a_stale_boolean_from_an_already_migrated_entry():
 
     assert entry.data[CONF_POLL_PROFILE] == POLL_PROFILE_EXTREME  # chosen profile preserved
     assert "essential_only" not in entry.data
+
+
+class TestHybridProfile:
+    def test_profile_resolution_and_fast_floor(self):
+        entry = _entry(options={CONF_POLL_PROFILE: POLL_PROFILE_HYBRID})
+        assert get_poll_profile(entry) == POLL_PROFILE_HYBRID
+        assert is_essential_only(entry)
+        assert _validate_poll_interval({CONF_POLL_PROFILE: POLL_PROFILE_HYBRID, "poll_interval_fast": 2}) is None
+        assert _validate_poll_interval({CONF_POLL_PROFILE: POLL_PROFILE_HYBRID, "poll_interval_fast": 1}) == "poll_interval_below_floor"
+
+    def test_multiselect_accepts_known_blocks_and_rejects_arbitrary_registers(self):
+        schema = vol.Schema(dict(BASE_CONFIG_SCHEMA), extra=vol.ALLOW_EXTRA)
+        common = {"connection_type": "tcp", "inverter_serial": "T1", "slave": 1, "model": next(iter(SOLIS_MODELS)), CONF_POLL_PROFILE: POLL_PROFILE_HYBRID}
+        assert schema(common)[CONF_HYBRID_SLOW_GROUPS] == ["33029"]
+        assert schema({**common, CONF_HYBRID_SLOW_GROUPS: []})[CONF_HYBRID_SLOW_GROUPS] == []
+        assert schema({**common, CONF_HYBRID_SLOW_GROUPS: ["33029", "33580"]})[CONF_HYBRID_SLOW_GROUPS] == ["33029", "33580"]
+        with pytest.raises(vol.Invalid):
+            schema({**common, CONF_HYBRID_SLOW_GROUPS: ["43110"]})
+        assert CONF_HYBRID_SLOW_GROUPS in {str(key.schema) for key in OPTIONS_SCHEMA.schema}
+
+    def test_derived_entities_follow_selected_background_sources(self):
+        selected = [group for group in hybrid_sensors if group_in_poll_profile(group, POLL_PROFILE_HYBRID, slow_groups=["33251"])]
+        supported = {
+            entity["name"]
+            for entity in hybrid_sensors_derived
+            if derived_sensor_is_supported(entity, registers_declared_by(selected), registers_declared_by(hybrid_sensors))
+        }
+        assert "Grid Power Net" in supported
+        assert all(group["register_start"] < 40000 for group in selected)
