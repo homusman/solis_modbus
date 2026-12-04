@@ -45,8 +45,8 @@ from custom_components.solis_modbus.helpers import (
 from custom_components.solis_modbus.sensor_data.hybrid_sensors import hybrid_sensors, hybrid_sensors_derived
 
 # Registers the extreme profile is specified to poll (#457): live PV, live
-# meter/CT, and the ONCE identity groups so the device still identifies itself.
-EXTREME_GROUPS = {33000, 35000, 33049, 33126}
+# meter/CT, slow PV energy counters, and the ONCE identity groups so the device still identifies itself.
+EXTREME_GROUPS = {33000, 35000, 33029, 33049, 33126}
 EXTREME_BATTERY_GROUP = 33132
 EXTREME_SMART_PORT_GROUP = 34391  # AC-coupled PV phase power (#501)
 
@@ -103,7 +103,11 @@ class TestGroupSelection:
     def test_extreme_frame_budget_fits_the_two_second_floor(self):
         # >300ms mandatory spacing per frame; the live groups are what recur at the
         # fast interval (identity groups are ONCE), so the recurring cost must fit.
-        live = {g for g in _selected(POLL_PROFILE_EXTREME, include_battery=True, include_smart_port=True) if g not in (33000, 35000)}
+        live = {
+            g["register_start"]
+            for g in hybrid_sensors
+            if group_in_poll_profile(g, POLL_PROFILE_EXTREME, True, True) and g.get("poll_speed") is not None and g["poll_speed"].name == "FAST"
+        }
         assert len(live) * 0.3 < POLL_INTERVAL_FAST_MIN_EXTREME
 
 

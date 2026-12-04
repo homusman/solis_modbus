@@ -151,6 +151,7 @@ hybrid_sensors = [
     },
     {
         "register_start": 33029,
+        "extreme": True,  # PV energy counters stay on the slow interval, not the fast control loop
         "essential": True,
         "poll_speed": PollSpeed.SLOW,
         "feature_requirement": [InverterFeature.PV],

@@ -1,0 +1,49 @@
+name: Publish Solis 4.4.3 PV energy fix
+on:
+  push:
+    branches: [master]
+    paths: [.github/workflows/publish-4.4.3.yaml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Verify profile routing and dispatch regressions
+        run: |
+          python -m unittest discover -s tests -p test_pv_energy_profile.py -v
+          python -m unittest discover -s tests -p test_zero_dispatch.py -v
+          python -m compileall -q custom_components/solis_modbus
+          python -c "import json; assert json.load(open('custom_components/solis_modbus/manifest.json'))['version'] == '4.4.3'"
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Package integration
+        run: |
+          cd custom_components/solis_modbus
+          zip -r ../../solis_modbus.zip . -x '__pycache__/*' '*/__pycache__/*' '*.pyc'
+          cd ../..
+          sha256sum solis_modbus.zip > solis_modbus.zip.sha256
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view v4.4.3 >/dev/null 2>&1; then
+            echo "Release v4.4.3 already exists; leaving it unchanged."
+          else
+            gh release create v4.4.3 solis_modbus.zip solis_modbus.zip.sha256 --target "$GITHUB_SHA" --title "v4.4.3 — Slow PV energy in Extreme polling" --notes-file docs/release-4.4.3.md --latest
+          fi

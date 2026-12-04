@@ -50,7 +50,7 @@ TOU_VERSION_V2 = 0xAA55
 # FULL      — every group the inverter's features allow.
 # ESSENTIAL — the core power-flow groups only (issue #412), no 43xxx settings
 #             groups, so writable entities are not created.
-# EXTREME   — live meter/CT + PV only, for tight control loops (issue #451).
+# EXTREME   — fast live meter/CT + PV, plus slow PV energy counters.
 #             Small enough that a 2s fast interval is realistic: each group is
 #             one Modbus frame and the Solis spec requires >300ms between frames,
 #             so a full ~11-group pass can never be that fast.
@@ -78,7 +78,7 @@ CONF_CLOCK_SYNC = "clock_sync"
 POLL_PROFILES = {
     POLL_PROFILE_FULL: "Full (all sensors)",
     POLL_PROFILE_ESSENTIAL: "Essential only (reduce datalogger load)",
-    POLL_PROFILE_EXTREME: "Extreme (meter/CT + PV live only, for control loops)",
+    POLL_PROFILE_EXTREME: "Extreme (fast meter/CT + PV, slow PV energy)",
 }
 
 # Minimum fast-poll interval. The default floor protects the bus for everyone;
